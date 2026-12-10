@@ -91,20 +91,42 @@
             display: flex; flex-direction: column;
         }
 
-        #slide-pesan .slide-content { overflow: hidden; } 
+        #slide-pesan .slide-content, #slide-riwayat .slide-content { overflow: hidden; } 
         
         #box-pesan-atas { 
             flex-shrink: 0; background:#f8fafc; padding:12px; border-radius:16px; 
             border:1px solid #edf2f7; box-shadow: 0 2px 8px rgba(0,0,0,0.03); 
         }
         
-        /* Modifikasi Container Tabel Sukses agar fixed/sticky */
-        #successTableContainer { flex: 1; display: flex; flex-direction: column; overflow: hidden; margin-top: 10px; padding-bottom: 10px; }
+        /* Container Split Link Kiri & Kanan di Slide 1 */
+        #linksSplitContainer {
+            flex: 1; display: flex; gap: 6px; overflow: hidden; margin-top: 8px; min-height: 0;
+        }
+        .link-split-col {
+            flex: 1; min-width: 0; display: flex; flex-direction: column;
+            background: #f8fafc; border-radius: 14px; padding: 6px;
+            border: 1px solid #edf2f7; overflow: hidden;
+        }
+        .link-split-toolbar {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 4px; margin-bottom: 6px; flex-shrink: 0;
+        }
+        .btn-mini-tool {
+            border: none; width: 24px; height: 24px; border-radius: 7px;
+            color: white; font-size: 11px; display: flex; align-items: center;
+            justify-content: center; cursor: pointer;
+        }
+        .link-split-list {
+            flex: 1; overflow-y: auto; scrollbar-width: none;
+        }
+        .link-split-list::-webkit-scrollbar { display: none; }
+
+        /* Modifikasi Container Tabel Sukses di Slide 2 */
+        #successTableContainer { flex: 1; display: flex; flex-direction: column; overflow: hidden; margin-top: 2px; padding-bottom: 6px; }
         
         .page-btn { background: #f1f5f9; color: var(--gray); border: none; padding: 6px 0; border-radius: 8px; font-weight: 800; font-size: 12px; cursor: pointer; transition: 0.2s; flex: 1; text-align: center; }
         .page-btn.active-page { background: var(--success); color: white; box-shadow: 0 2px 8px rgba(46,204,113,0.3); }
 
-        #slide-links .slide-content, #slide-links-2 .slide-content { overflow-y: auto; padding: 15px; } 
         #slide-not .slide-content { padding: 0; overflow: hidden; }
         #ordersWrapper { display: flex; flex-direction: column; gap: 8px; max-height: 200px; overflow-y: auto; scrollbar-width: none; padding: 2px 2px 5px 2px; }
         #ordersWrapper::-webkit-scrollbar { display: none; }
@@ -147,17 +169,24 @@
         .btn-cancel { background: #fee2e2; color: #b91c1c; }
         .btn-replace { background: #fef3c7; color: #c2410c; }
 
-        .lm-card { display: flex; align-items: center; border-radius: 16px; padding: 12px; margin-bottom: 12px; color: white !important; box-shadow: 0 4px 8px rgba(0,0,0,0.05); }
+        /* Kartu Link Minimalis & Kecil */
+        .lm-card { display: flex; align-items: center; border-radius: 10px; padding: 5px 6px; margin-bottom: 5px; color: white !important; box-shadow: 0 2px 4px rgba(0,0,0,0.05); gap: 4px; }
         .bg-red { background-color: #f25c78 !important; } .bg-blue { background-color: #4a90e2 !important; }
         .bg-purple { background-color: #8c5cd3 !important; } .bg-orange { background-color: #f5b041 !important; }
         .bg-green { background-color: #2ecc71 !important; } .bg-teal { background-color: #00d2d3 !important; }
         
-        .btn-copy-card { width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.1); border-radius: 12px; font-size: 18px; flex-shrink: 0; cursor: pointer; transition: 0.2s; }
+        .btn-copy-card { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.12); border-radius: 6px; font-size: 11px; flex-shrink: 0; cursor: pointer; transition: 0.2s; }
         .btn-copy-card:active { transform: scale(0.9); }
         
-        .drag-handle { padding-right: 12px; cursor: grab; color: rgba(255,255,255,0.7); font-size: 18px; display: flex; align-items: center; justify-content: center; }
+        .drag-handle { padding-right: 2px; cursor: grab; color: rgba(255,255,255,0.75); font-size: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .drag-handle:active { cursor: grabbing; }
         .sortable-ghost { opacity: 0.4; }
+
+        .btn-card-mini {
+            width: 19px; height: 19px; border-radius: 5px; color: white;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 9px; cursor: pointer; flex-shrink: 0;
+        }
 
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(4px); z-index: 5000; display: none; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
         .modal-content { background: var(--white); width: 100%; max-width: 400px; border-radius: 28px; padding: 30px; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
@@ -215,7 +244,7 @@
     <div class="container">
         <div class="view-slider" id="mainSlider">
             
-            <!-- SLIDE 1: PESAN & RIWAYAT SUKSES -->
+            <!-- SLIDE 1: PESAN & SPLIT DATABASE LINK (KIRI: SLIDE 2 LAMA, KANAN: SLIDE 3 LAMA) -->
             <div class="slide" id="slide-pesan">
                 <div class="slide-content">
                     
@@ -263,7 +292,47 @@
                         </div>
                     </div>
 
-                    <!-- TABEL SUKSES DENGAN SISTEM HALAMAN (PAGINATION) FIXED -->
+                    <!-- SPLIT KIRI (SLIDE 2 LAMA) & KANAN (SLIDE 3 LAMA) -->
+                    <div id="linksSplitContainer">
+                        <!-- KIRI: DATABASE LINK 2 -->
+                        <div class="link-split-col">
+                            <div class="link-split-toolbar">
+                                <div style="display:flex; align-items:center; gap:4px;">
+                                    <button class="btn-mini-tool" style="background:var(--secondary);" onclick="bukaFormLink2(null)">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                    <button class="btn-mini-tool" style="background:var(--danger);" onclick="hapusBanyakLink2()">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                </div>
+                                <input type="checkbox" id="checkAllLinks2" onchange="toggleCheckAllLinks2(this)" style="width:14px; height:14px; cursor:pointer; margin:0;" title="Pilih Semua">
+                            </div>
+                            <div id="dynamicLink2Container" class="link-split-list"></div>
+                        </div>
+
+                        <!-- KANAN: DATABASE LINK -->
+                        <div class="link-split-col">
+                            <div class="link-split-toolbar">
+                                <div style="display:flex; align-items:center; gap:4px;">
+                                    <button class="btn-mini-tool" style="background:var(--secondary);" onclick="bukaFormLink(null)">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                    <button class="btn-mini-tool" style="background:var(--danger);" onclick="hapusBanyakLink()">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                </div>
+                                <input type="checkbox" id="checkAllLinks" onchange="toggleCheckAllLinks(this)" style="width:14px; height:14px; cursor:pointer; margin:0;" title="Pilih Semua">
+                            </div>
+                            <div id="dynamicLinkContainer" class="link-split-list"></div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- SLIDE 2: RIWAYAT SUKSES -->
+            <div class="slide" id="slide-riwayat">
+                <div class="slide-content">
                     <div id="successTableContainer">
                         
                         <!-- Tombol Halaman (Fixed) -->
@@ -298,59 +367,10 @@
                         </div>
                         
                     </div>
-
                 </div>
             </div>
 
-            <!-- SLIDE 2: DATABASE LINK TAMBAHAN -->
-            <div class="slide" id="slide-links-2">
-                <div class="slide-content">
-                    
-                    <div style="display:flex; justify-content:flex-start; align-items:center; gap:10px; margin-bottom:20px; flex-wrap: wrap;">
-                        <button style="background:var(--secondary); color:white; border:none; width:42px; height:42px; border-radius:12px; font-size:18px; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow: 0 4px 10px rgba(52,152,219,0.3);" onclick="bukaFormLink2(null)">
-                            <i class="fas fa-plus"></i>
-                        </button>
-                        <button style="background:var(--danger); color:white; border:none; width:42px; height:42px; border-radius:12px; font-size:18px; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow: 0 4px 10px rgba(231,76,60,0.3);" onclick="hapusBanyakLink2()">
-                            <i class="fas fa-trash-alt"></i>
-                        </button>
-                        <h3 style="margin:0; font-size:15px; font-weight:800; flex: 1;">DATABASE LINK 2</h3>
-                        
-                        <div style="display: flex; align-items: center; gap: 5px;">
-                            <input type="checkbox" id="checkAllLinks2" onchange="toggleCheckAllLinks2(this)" style="width:16px; height:16px; cursor:pointer;">
-                            <label for="checkAllLinks2" style="font-size: 11px; font-weight: 700; cursor: pointer; color: var(--gray);">Pilih Semua</label>
-                        </div>
-                    </div>
-                    
-                    <div id="dynamicLink2Container"></div>
-
-                </div>
-            </div>
-
-            <!-- SLIDE 3: DATABASE LINK ASLI -->
-            <div class="slide" id="slide-links">
-                <div class="slide-content">
-                    
-                    <div style="display:flex; justify-content:flex-start; align-items:center; gap:10px; margin-bottom:20px; flex-wrap: wrap;">
-                        <button style="background:var(--secondary); color:white; border:none; width:42px; height:42px; border-radius:12px; font-size:18px; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow: 0 4px 10px rgba(52,152,219,0.3);" onclick="bukaFormLink(null)">
-                            <i class="fas fa-plus"></i>
-                        </button>
-                        <button style="background:var(--danger); color:white; border:none; width:42px; height:42px; border-radius:12px; font-size:18px; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow: 0 4px 10px rgba(231,76,60,0.3);" onclick="hapusBanyakLink()">
-                            <i class="fas fa-trash-alt"></i>
-                        </button>
-                        <h3 style="margin:0; font-size:15px; font-weight:800; flex: 1;">DATABASE LINK</h3>
-                        
-                        <div style="display: flex; align-items: center; gap: 5px;">
-                            <input type="checkbox" id="checkAllLinks" onchange="toggleCheckAllLinks(this)" style="width:16px; height:16px; cursor:pointer;">
-                            <label for="checkAllLinks" style="font-size: 11px; font-weight: 700; cursor: pointer; color: var(--gray);">Pilih Semua</label>
-                        </div>
-                    </div>
-                    
-                    <div id="dynamicLinkContainer"></div>
-
-                </div>
-            </div>
-
-            <!-- SLIDE 4: NOT.HTML ASLI -->
+            <!-- SLIDE 3: NOT.HTML ASLI -->
             <div class="slide" id="slide-not">
                 <div class="slide-content" style="padding: 0; overflow: hidden; border-radius: 24px; display: block;">
                     <iframe src="https://smssuper.github.io/not.html" style="width: 100%; height: 100%; border: none; display: block;"></iframe>
@@ -381,9 +401,8 @@
                 <button class="icon-btn ic-teal" onclick="acakAlamat()"><i class="fas fa-map-marker-alt"></i></button>
                 <button class="icon-btn ic-indigo" onclick="acakLink()"><i class="fas fa-random"></i></button>
                 <button class="icon-btn ic-purple" onclick="scrollToSlide(0)"><i class="fas fa-shopping-cart"></i></button>
-                <button class="icon-btn ic-teal" onclick="scrollToSlide(1)" title="Database Link 2"><i class="fas fa-layer-group"></i></button>
-                <button class="icon-btn ic-dark" onclick="scrollToSlide(2)" title="Database Link"><i class="fas fa-database"></i></button>
-                <button class="icon-btn ic-gray" onclick="scrollToSlide(3)"><i class="fas fa-external-link-alt"></i></button>
+                <button class="icon-btn ic-teal" onclick="scrollToSlide(1)" title="Riwayat Sukses"><i class="fas fa-history"></i></button>
+                <button class="icon-btn ic-gray" onclick="scrollToSlide(2)"><i class="fas fa-external-link-alt"></i></button>
             </div>
         </div>
     </div>
@@ -423,7 +442,7 @@
         </div>
     </div>
 
-    <!-- Modal Form Database Link 2 (Slide 2) -->
+    <!-- Modal Form Database Link 2 -->
     <div class="modal-overlay" id="formModal2">
         <div class="modal-content">
             <h3 id="formModalTitle2" style="margin-bottom: 20px;">Tambah Link</h3>
@@ -772,7 +791,7 @@
         });
 
         // ==========================================
-        // SLIDE 2: DATABASE LINK TAMBAHAN (links_2)
+        // KIRI: DATABASE LINK TAMBAHAN (links_2)
         // ==========================================
         const links2Col = collection(db, "links_2");
         onSnapshot(query(links2Col), (snapshot) => {
@@ -788,39 +807,24 @@
             });
             
             container.innerHTML = '';
-            
-            const colorMap = {
-                'bg-red': '#f25c78', 'bg-blue': '#4a90e2', 'bg-purple': '#8c5cd3',
-                'bg-orange': '#f5b041', 'bg-green': '#2ecc71', 'bg-teal': '#00d2d3'
-            };
 
             localLinks.forEach((link) => {
                 const card = document.createElement('div');
                 const cardColorClass = link.color || 'bg-blue';
                 card.className = `lm-card ${cardColorClass}`;
                 card.setAttribute('data-id', link.id);
-                
-                const activeColorHex = colorMap[cardColorClass] || '#4a90e2';
-                const checkIconColor = link.isUsed ? activeColorHex : '#d1d8e0'; 
-                
-                if (link.isUsed) card.style.opacity = '0.7'; 
 
                 card.innerHTML = `
                     <div class="drag-handle"><i class="fas fa-grip-lines"></i></div>
-                    
-                    <div style="padding-right: 12px; display: flex; align-items: center;">
-                        <input type="checkbox" class="link2-checkbox" value="${link.id}" style="width: 18px; height: 18px; cursor: pointer;">
-                    </div>
-
+                    <input type="checkbox" class="link2-checkbox" value="${link.id}" style="width: 13px; height: 13px; cursor: pointer; margin: 0; flex-shrink: 0;">
                     <div class="btn-copy-card" onclick="salinTeksLink2('${link.id}', '${link.url}')" id="copyicon2-${link.id}"><i class="far fa-copy"></i></div>
-                    <div style="flex:1; padding:0 12px; cursor:pointer" onclick="window.open('${link.url}', '_blank')">
-                        <div style="font-weight:700; font-size:13px; line-height:1.2;">${link.name || "..." }</div>
-                        <div style="margin-top:4px;"><span style="font-size:9px; background:rgba(255,255,255,0.2); padding:2px 8px; border-radius:10px; font-weight:800;">STAR</span> <span style="font-size:10px; font-weight:700; opacity:0.9; margin-left:5px;">${link.price || "Rp 0"}</span></div>
+                    <div style="flex:1; min-width:0; padding:0 2px; cursor:pointer" onclick="window.open('${link.url}', '_blank')">
+                        <div style="font-weight:700; font-size:10px; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${link.name || "..."}</div>
+                        <div style="font-size:9px; font-weight:600; opacity:0.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${link.price || "Rp 0"}</div>
                     </div>
-                    <div class="action-btns" style="display:flex; gap:8px; margin-left:auto;">
-                        <div style="width:36px; height:36px; border-radius:10px; background:#ff4757; color:white; display:flex; align-items:center; justify-content:center; font-size:16px; cursor:pointer; box-shadow: 0 2px 6px rgba(255, 71, 87, 0.4);" onclick="hapusDataLink2('${link.id}')"><i class="fas fa-times"></i></div>
-                        <div style="width:36px; height:36px; border-radius:10px; background:#2ed573; color:white; display:flex; align-items:center; justify-content:center; font-size:16px; cursor:pointer; box-shadow: 0 2px 6px rgba(46, 213, 115, 0.4);" onclick="bukaFormLink2('${link.id}', \`${(link.name || '').replace(/`/g, '')}\`, \`${(link.url || '').replace(/`/g, '')}\`, \`${(link.price || '').replace(/`/g, '')}\`)"><i class="fas fa-edit"></i></div>
-                        <div style="width:36px; height:36px; border-radius:10px; background:white; color:${checkIconColor}; display:flex; align-items:center; justify-content:center; font-size:16px; cursor:pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.1); transition: 0.3s;" onclick="toggleUsedStatus2('${link.id}', ${link.isUsed || false})"><i class="fas fa-check"></i></div>
+                    <div class="action-btns" style="display:flex; gap:3px; flex-shrink:0;">
+                        <div class="btn-card-mini" style="background:#ff4757;" onclick="hapusDataLink2('${link.id}')"><i class="fas fa-times"></i></div>
+                        <div class="btn-card-mini" style="background:#2ed573;" onclick="bukaFormLink2('${link.id}', \`${(link.name || '').replace(/`/g, '')}\`, \`${(link.url || '').replace(/`/g, '')}\`, \`${(link.price || '').replace(/`/g, '')}\`)"><i class="fas fa-edit"></i></div>
                     </div>`;
                 container.appendChild(card);
             });
@@ -843,16 +847,6 @@
                 setTimeout(() => { isDraggingLinks2 = false; }, 500); 
             }
         });
-
-        window.toggleUsedStatus2 = async (id, currentStatus) => {
-            try {
-                const newStatus = !currentStatus;
-                await updateDoc(doc(db, "links_2", id), { isUsed: newStatus });
-            } catch (error) {
-                console.error("Gagal mengubah status link:", error);
-                alert("Gagal mengubah status. Pastikan Anda sudah Login Admin.");
-            }
-        };
 
         window.toggleCheckAllLinks2 = (source) => {
             const checkboxes = document.querySelectorAll('.link2-checkbox');
@@ -941,7 +935,7 @@
         // ==========================================
 
         // ==========================================
-        // SLIDE 3: DATABASE LINK ASLI (links)
+        // KANAN: DATABASE LINK ASLI (links)
         // ==========================================
         const linksCol = collection(db, "links");
         onSnapshot(query(linksCol), (snapshot) => {
@@ -957,39 +951,24 @@
             });
             
             container.innerHTML = '';
-            
-            const colorMap = {
-                'bg-red': '#f25c78', 'bg-blue': '#4a90e2', 'bg-purple': '#8c5cd3',
-                'bg-orange': '#f5b041', 'bg-green': '#2ecc71', 'bg-teal': '#00d2d3'
-            };
 
             localLinks.forEach((link) => {
                 const card = document.createElement('div');
                 const cardColorClass = link.color || 'bg-blue';
                 card.className = `lm-card ${cardColorClass}`;
                 card.setAttribute('data-id', link.id);
-                
-                const activeColorHex = colorMap[cardColorClass] || '#4a90e2';
-                const checkIconColor = link.isUsed ? activeColorHex : '#d1d8e0'; 
-                
-                if (link.isUsed) card.style.opacity = '0.7'; 
 
                 card.innerHTML = `
                     <div class="drag-handle"><i class="fas fa-grip-lines"></i></div>
-                    
-                    <div style="padding-right: 12px; display: flex; align-items: center;">
-                        <input type="checkbox" class="link-checkbox" value="${link.id}" style="width: 18px; height: 18px; cursor: pointer;">
-                    </div>
-
+                    <input type="checkbox" class="link-checkbox" value="${link.id}" style="width: 13px; height: 13px; cursor: pointer; margin: 0; flex-shrink: 0;">
                     <div class="btn-copy-card" onclick="salinTeksLink('${link.id}', '${link.url}')" id="copyicon-${link.id}"><i class="far fa-copy"></i></div>
-                    <div style="flex:1; padding:0 12px; cursor:pointer" onclick="window.open('${link.url}', '_blank')">
-                        <div style="font-weight:700; font-size:13px; line-height:1.2;">${link.name || "..." }</div>
-                        <div style="margin-top:4px;"><span style="font-size:9px; background:rgba(255,255,255,0.2); padding:2px 8px; border-radius:10px; font-weight:800;">STAR</span> <span style="font-size:10px; font-weight:700; opacity:0.9; margin-left:5px;">${link.price || "Rp 0"}</span></div>
+                    <div style="flex:1; min-width:0; padding:0 2px; cursor:pointer" onclick="window.open('${link.url}', '_blank')">
+                        <div style="font-weight:700; font-size:10px; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${link.name || "..."}</div>
+                        <div style="font-size:9px; font-weight:600; opacity:0.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${link.price || "Rp 0"}</div>
                     </div>
-                    <div class="action-btns" style="display:flex; gap:8px; margin-left:auto;">
-                        <div style="width:36px; height:36px; border-radius:10px; background:#ff4757; color:white; display:flex; align-items:center; justify-content:center; font-size:16px; cursor:pointer; box-shadow: 0 2px 6px rgba(255, 71, 87, 0.4);" onclick="hapusDataLink('${link.id}')"><i class="fas fa-times"></i></div>
-                        <div style="width:36px; height:36px; border-radius:10px; background:#2ed573; color:white; display:flex; align-items:center; justify-content:center; font-size:16px; cursor:pointer; box-shadow: 0 2px 6px rgba(46, 213, 115, 0.4);" onclick="bukaFormLink('${link.id}', \`${(link.name || '').replace(/`/g, '')}\`, \`${(link.url || '').replace(/`/g, '')}\`, \`${(link.price || '').replace(/`/g, '')}\`)"><i class="fas fa-edit"></i></div>
-                        <div style="width:36px; height:36px; border-radius:10px; background:white; color:${checkIconColor}; display:flex; align-items:center; justify-content:center; font-size:16px; cursor:pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.1); transition: 0.3s;" onclick="toggleUsedStatus('${link.id}', ${link.isUsed || false})"><i class="fas fa-check"></i></div>
+                    <div class="action-btns" style="display:flex; gap:3px; flex-shrink:0;">
+                        <div class="btn-card-mini" style="background:#ff4757;" onclick="hapusDataLink('${link.id}')"><i class="fas fa-times"></i></div>
+                        <div class="btn-card-mini" style="background:#2ed573;" onclick="bukaFormLink('${link.id}', \`${(link.name || '').replace(/`/g, '')}\`, \`${(link.url || '').replace(/`/g, '')}\`, \`${(link.price || '').replace(/`/g, '')}\`)"><i class="fas fa-edit"></i></div>
                     </div>`;
                 container.appendChild(card);
             });
@@ -1012,16 +991,6 @@
                 setTimeout(() => { isDraggingLinks = false; }, 500); 
             }
         });
-
-        window.toggleUsedStatus = async (id, currentStatus) => {
-            try {
-                const newStatus = !currentStatus;
-                await updateDoc(doc(db, "links", id), { isUsed: newStatus });
-            } catch (error) {
-                console.error("Gagal mengubah status link:", error);
-                alert("Gagal mengubah status. Pastikan Anda sudah Login Admin.");
-            }
-        };
 
         window.toggleCheckAllLinks = (source) => {
             const checkboxes = document.querySelectorAll('.link-checkbox');
