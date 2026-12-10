@@ -170,13 +170,11 @@
         .btn-replace { background: #fef3c7; color: #c2410c; }
 
         /* Kartu Link Minimalis & Kecil */
-        .lm-card { display: flex; align-items: center; border-radius: 10px; padding: 5px 6px; margin-bottom: 5px; color: white !important; box-shadow: 0 2px 4px rgba(0,0,0,0.05); gap: 4px; }
+        .lm-card { display: flex; align-items: center; border-radius: 10px; padding: 5px 6px; margin-bottom: 5px; color: white !important; box-shadow: 0 2px 4px rgba(0,0,0,0.05); gap: 4px; cursor: pointer; transition: 0.2s; }
+        .lm-card:active { transform: scale(0.97); }
         .bg-red { background-color: #f25c78 !important; } .bg-blue { background-color: #4a90e2 !important; }
         .bg-purple { background-color: #8c5cd3 !important; } .bg-orange { background-color: #f5b041 !important; }
         .bg-green { background-color: #2ecc71 !important; } .bg-teal { background-color: #00d2d3 !important; }
-        
-        .btn-copy-card { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.12); border-radius: 6px; font-size: 11px; flex-shrink: 0; cursor: pointer; transition: 0.2s; }
-        .btn-copy-card:active { transform: scale(0.9); }
         
         .drag-handle { padding-right: 2px; cursor: grab; color: rgba(255,255,255,0.75); font-size: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .drag-handle:active { cursor: grabbing; }
@@ -495,7 +493,13 @@
         let successUnsubscribe = null;
         let successNumberIds = [];
         
-        let activeOrders = JSON.parse(localStorage.getItem('multiActiveOrders')) || {};
+        let activeOrders = {};
+        try {
+            activeOrders = JSON.parse(localStorage.getItem('multiActiveOrders')) || {};
+        } catch(e) {
+            activeOrders = {};
+            localStorage.removeItem('multiActiveOrders');
+        }
         let globalPollTimer = null;
         let globalCountdownTimer = null;
 
@@ -506,6 +510,7 @@
         const PRIVATE_WORKER_URL = "https://herosms-proxy.you-zainul.workers.dev/";
         const OTPCEPAT_WORKER_URL = "https://otpcepat-proxy.you-zainul.workers.dev/"; 
         const SMSCODE_WORKER_URL = "https://smscode-proxy.you-zainul.workers.dev/";
+        const HERO_DIRECT_API_URL = "https://hero-sms.com/stubs/handler_api.php";
 
         const titleEl = document.getElementById('headerBrandTitle');
 
@@ -660,15 +665,66 @@
             updateGlobalBalance(); 
         };
 
-        async function callHeroApi(params) {
-            let url = "";
-            if (window.currentApiMode === 'HERO') url = `${PRIVATE_WORKER_URL}?api_key=${SMS_HERO_API_KEY}&${params}`;
-            else if (window.currentApiMode === 'OTPCEPAT') url = `${OTPCEPAT_WORKER_URL}?${params}`;
-            else url = `${SMSCODE_WORKER_URL}?${params}`;
+        async function fetchWithTimeout(targetUrl, timeoutMs = 12000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                const sep = targetUrl.includes('?') ? '&' : '?';
+                const response = await fetch(`${targetUrl}${sep}_t=${Date.now()}`, {
+                    method: 'GET',
+                    cache: 'no-store',
+                    signal: controller.signal
+                });
+                const text = await response.text();
+                return { ok: response.ok, status: response.status, text };
+            } finally {
+                clearTimeout(timer);
+            }
+        }
 
-            const response = await fetch(url);
-            if (!response.ok) throw new Error("Gagal terhubung ke API Worker.");
-            return await response.text();
+        function isHtmlOrCfError(text) {
+            if (!text) return true;
+            const lower = text.toLowerCase();
+            return lower.includes("<!doctype") || lower.includes("<html") || lower.includes("cloudflare") || lower.includes("error 1027") || lower.includes("error 1101");
+        }
+
+        async function callHeroApi(params, modeOverride = null) {
+            const mode = modeOverride || window.currentApiMode;
+            const endpoints = [];
+
+            if (mode === 'HERO') {
+                const heroQuery = `api_key=${SMS_HERO_API_KEY}&${params}`;
+                const directHero = `${HERO_DIRECT_API_URL}?${heroQuery}`;
+                endpoints.push(`${PRIVATE_WORKER_URL}?${heroQuery}`);
+                endpoints.push(directHero);
+                endpoints.push(`https://corsproxy.io/?${encodeURIComponent(directHero)}`);
+            } else if (mode === 'OTPCEPAT') {
+                endpoints.push(`${OTPCEPAT_WORKER_URL}?${params}`);
+                endpoints.push(`${OTPCEPAT_WORKER_URL}?${params}`);
+            } else {
+                endpoints.push(`${SMSCODE_WORKER_URL}?${params}`);
+                endpoints.push(`${SMSCODE_WORKER_URL}?${params}`);
+            }
+
+            let lastError = null;
+            for (let i = 0; i < endpoints.length; i++) {
+                try {
+                    const res = await fetchWithTimeout(endpoints[i], 12000);
+                    if (isHtmlOrCfError(res.text)) {
+                        lastError = new Error(`Worker/Cloudflare Error (HTTP ${res.status})`);
+                        continue;
+                    }
+                    if (!res.ok && !res.text.trim()) {
+                        lastError = new Error(`HTTP Error ${res.status}`);
+                        continue;
+                    }
+                    return res.text;
+                } catch (err) {
+                    lastError = err;
+                }
+            }
+
+            throw lastError || new Error("Gagal terhubung ke API Worker.");
         }
 
         const emailQueueRef = ref(rtdb, 'gmail/queue');
@@ -812,17 +868,18 @@
                 const card = document.createElement('div');
                 const cardColorClass = link.color || 'bg-blue';
                 card.className = `lm-card ${cardColorClass}`;
+                card.id = `card2-${link.id}`;
                 card.setAttribute('data-id', link.id);
+                card.onclick = () => salinTeksLink2(link.id, link.url);
 
                 card.innerHTML = `
-                    <div class="drag-handle"><i class="fas fa-grip-lines"></i></div>
-                    <input type="checkbox" class="link2-checkbox" value="${link.id}" style="width: 13px; height: 13px; cursor: pointer; margin: 0; flex-shrink: 0;">
-                    <div class="btn-copy-card" onclick="salinTeksLink2('${link.id}', '${link.url}')" id="copyicon2-${link.id}"><i class="far fa-copy"></i></div>
-                    <div style="flex:1; min-width:0; padding:0 2px; cursor:pointer" onclick="window.open('${link.url}', '_blank')">
+                    <div class="drag-handle" onclick="event.stopPropagation()"><i class="fas fa-grip-lines"></i></div>
+                    <input type="checkbox" class="link2-checkbox" value="${link.id}" onclick="event.stopPropagation()" style="width: 13px; height: 13px; cursor: pointer; margin: 0; flex-shrink: 0;">
+                    <div style="flex:1; min-width:0; padding:0 2px;">
                         <div style="font-weight:700; font-size:10px; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${link.name || "..."}</div>
                         <div style="font-size:9px; font-weight:600; opacity:0.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${link.price || "Rp 0"}</div>
                     </div>
-                    <div class="action-btns" style="display:flex; gap:3px; flex-shrink:0;">
+                    <div class="action-btns" onclick="event.stopPropagation()" style="display:flex; gap:3px; flex-shrink:0;">
                         <div class="btn-card-mini" style="background:#ff4757;" onclick="hapusDataLink2('${link.id}')"><i class="fas fa-times"></i></div>
                         <div class="btn-card-mini" style="background:#2ed573;" onclick="bukaFormLink2('${link.id}', \`${(link.name || '').replace(/`/g, '')}\`, \`${(link.url || '').replace(/`/g, '')}\`, \`${(link.price || '').replace(/`/g, '')}\`)"><i class="fas fa-edit"></i></div>
                     </div>`;
@@ -831,22 +888,24 @@
         });
 
         const sortContainer2 = document.getElementById('dynamicLink2Container');
-        new Sortable(sortContainer2, {
-            handle: '.drag-handle',
-            animation: 150,
-            ghostClass: 'sortable-ghost',
-            onStart: function() { isDraggingLinks2 = true; },
-            onEnd: async function(evt) {
-                const itemEls = sortContainer2.querySelectorAll('.lm-card');
-                const batchPromises = [];
-                itemEls.forEach((el, index) => {
-                    const id = el.getAttribute('data-id');
-                    batchPromises.push(updateDoc(doc(db, "links_2", id), { orderIndex: index }));
-                });
-                await Promise.all(batchPromises);
-                setTimeout(() => { isDraggingLinks2 = false; }, 500); 
-            }
-        });
+        if (typeof Sortable !== 'undefined' && sortContainer2) {
+            new Sortable(sortContainer2, {
+                handle: '.drag-handle',
+                animation: 150,
+                ghostClass: 'sortable-ghost',
+                onStart: function() { isDraggingLinks2 = true; },
+                onEnd: async function(evt) {
+                    const itemEls = sortContainer2.querySelectorAll('.lm-card');
+                    const batchPromises = [];
+                    itemEls.forEach((el, index) => {
+                        const id = el.getAttribute('data-id');
+                        batchPromises.push(updateDoc(doc(db, "links_2", id), { orderIndex: index }));
+                    });
+                    await Promise.all(batchPromises);
+                    setTimeout(() => { isDraggingLinks2 = false; }, 500); 
+                }
+            });
+        }
 
         window.toggleCheckAllLinks2 = (source) => {
             const checkboxes = document.querySelectorAll('.link2-checkbox');
@@ -928,9 +987,11 @@
         window.hapusDataLink2 = async (id) => await deleteDoc(doc(db, "links_2", id));
         window.salinTeksLink2 = (id, teks) => { 
             navigator.clipboard.writeText(teks); 
-            const icon = document.getElementById(`copyicon2-${id}`);
-            icon.innerHTML = '<i class="fas fa-check"></i>';
-            setTimeout(() => icon.innerHTML = '<i class="far fa-copy"></i>', 1000);
+            const cardEl = document.getElementById(`card2-${id}`);
+            if (cardEl) {
+                cardEl.classList.add('flash-success');
+                setTimeout(() => cardEl.classList.remove('flash-success'), 500);
+            }
         };
         // ==========================================
 
@@ -956,17 +1017,18 @@
                 const card = document.createElement('div');
                 const cardColorClass = link.color || 'bg-blue';
                 card.className = `lm-card ${cardColorClass}`;
+                card.id = `card-${link.id}`;
                 card.setAttribute('data-id', link.id);
+                card.onclick = () => salinTeksLink(link.id, link.url);
 
                 card.innerHTML = `
-                    <div class="drag-handle"><i class="fas fa-grip-lines"></i></div>
-                    <input type="checkbox" class="link-checkbox" value="${link.id}" style="width: 13px; height: 13px; cursor: pointer; margin: 0; flex-shrink: 0;">
-                    <div class="btn-copy-card" onclick="salinTeksLink('${link.id}', '${link.url}')" id="copyicon-${link.id}"><i class="far fa-copy"></i></div>
-                    <div style="flex:1; min-width:0; padding:0 2px; cursor:pointer" onclick="window.open('${link.url}', '_blank')">
+                    <div class="drag-handle" onclick="event.stopPropagation()"><i class="fas fa-grip-lines"></i></div>
+                    <input type="checkbox" class="link-checkbox" value="${link.id}" onclick="event.stopPropagation()" style="width: 13px; height: 13px; cursor: pointer; margin: 0; flex-shrink: 0;">
+                    <div style="flex:1; min-width:0; padding:0 2px;">
                         <div style="font-weight:700; font-size:10px; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${link.name || "..."}</div>
                         <div style="font-size:9px; font-weight:600; opacity:0.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${link.price || "Rp 0"}</div>
                     </div>
-                    <div class="action-btns" style="display:flex; gap:3px; flex-shrink:0;">
+                    <div class="action-btns" onclick="event.stopPropagation()" style="display:flex; gap:3px; flex-shrink:0;">
                         <div class="btn-card-mini" style="background:#ff4757;" onclick="hapusDataLink('${link.id}')"><i class="fas fa-times"></i></div>
                         <div class="btn-card-mini" style="background:#2ed573;" onclick="bukaFormLink('${link.id}', \`${(link.name || '').replace(/`/g, '')}\`, \`${(link.url || '').replace(/`/g, '')}\`, \`${(link.price || '').replace(/`/g, '')}\`)"><i class="fas fa-edit"></i></div>
                     </div>`;
@@ -975,22 +1037,24 @@
         });
 
         const sortContainer = document.getElementById('dynamicLinkContainer');
-        new Sortable(sortContainer, {
-            handle: '.drag-handle',
-            animation: 150,
-            ghostClass: 'sortable-ghost',
-            onStart: function() { isDraggingLinks = true; },
-            onEnd: async function(evt) {
-                const itemEls = sortContainer.querySelectorAll('.lm-card');
-                const batchPromises = [];
-                itemEls.forEach((el, index) => {
-                    const id = el.getAttribute('data-id');
-                    batchPromises.push(updateDoc(doc(db, "links", id), { orderIndex: index }));
-                });
-                await Promise.all(batchPromises);
-                setTimeout(() => { isDraggingLinks = false; }, 500); 
-            }
-        });
+        if (typeof Sortable !== 'undefined' && sortContainer) {
+            new Sortable(sortContainer, {
+                handle: '.drag-handle',
+                animation: 150,
+                ghostClass: 'sortable-ghost',
+                onStart: function() { isDraggingLinks = true; },
+                onEnd: async function(evt) {
+                    const itemEls = sortContainer.querySelectorAll('.lm-card');
+                    const batchPromises = [];
+                    itemEls.forEach((el, index) => {
+                        const id = el.getAttribute('data-id');
+                        batchPromises.push(updateDoc(doc(db, "links", id), { orderIndex: index }));
+                    });
+                    await Promise.all(batchPromises);
+                    setTimeout(() => { isDraggingLinks = false; }, 500); 
+                }
+            });
+        }
 
         window.toggleCheckAllLinks = (source) => {
             const checkboxes = document.querySelectorAll('.link-checkbox');
@@ -1154,7 +1218,13 @@
                     } else {
                         balElement.innerText = "Rp " + bal.toLocaleString('id-ID'); 
                     }
-                } else if(text.includes("cloudflare") || text.includes("<html")) {
+                    if (window.currentApiMode === 'SMSCODE') {
+                        const selectHarga = document.getElementById('pilihHarga');
+                        if (selectHarga && (!selectHarga.value || selectHarga.options.length <= 1 && selectHarga.disabled)) {
+                            window.loadRealtimePrices();
+                        }
+                    }
+                } else if(isHtmlOrCfError(text)) {
                     balElement.innerText = "Cek Worker";
                     console.log("Worker tidak diset dengan benar:", text);
                 } else {
@@ -1162,12 +1232,12 @@
                     console.log("Error dari server:", text);
                 }
             } catch(e) {
-                balElement.innerText = "Offline/CORS";
+                balElement.innerText = e.message && e.message.includes("Worker/Cloudflare") ? "Limit Worker" : "Offline/CORS";
                 console.error("Gagal koneksi ke API via Worker", e);
             }
         }
         updateGlobalBalance();
-        setInterval(updateGlobalBalance, 5000);
+        setInterval(updateGlobalBalance, 10000);
 
         function startGlobalTimers() {
             if(globalCountdownTimer) clearInterval(globalCountdownTimer);
@@ -1247,7 +1317,7 @@
                     if (order.isCanceling) continue; 
                     
                     try {
-                        const text = await callHeroApi(`action=getStatus&id=${id}`);
+                        const text = await callHeroApi(`action=getStatus&id=${id}`, order.apiMode);
                         if (text.includes("STATUS_OK")) {
                             const code = text.split(":")[1];
                             if (code && code !== "000000" && code !== order.otp) {
@@ -1306,13 +1376,14 @@
             beliNomorAPI(kodeLayanan, countryCode, provider);
         };
 
-        window.beliNomorAPI = async (s, c, providerSelected) => {
+        window.beliNomorAPI = async (s, c, providerSelected, apiModeOverride = null) => {
             const btnPesan = document.getElementById('btnPesanSkrg');
+            const targetApiMode = apiModeOverride || window.currentApiMode;
             
             let finalCatalogId = s; 
             let maxPriceParam = ''; 
 
-            if (window.currentApiMode === 'SMSCODE') {
+            if (targetApiMode === 'SMSCODE') {
                 const dropdownHarga = document.getElementById('pilihHarga');
                 if (dropdownHarga) {
                     if (!dropdownHarga.value || dropdownHarga.disabled) {
@@ -1341,7 +1412,7 @@
                 let operatorParam = (providerSelected && providerSelected !== 'any') ? `&operator=${providerSelected}` : '';
                 let params = `action=getNumber&service=${finalCatalogId}&country=${c}${operatorParam}${maxPriceParam}`;
                 
-                const text = await callHeroApi(params);
+                const text = await callHeroApi(params, targetApiMode);
                 
                 if (text.includes("ACCESS_NUMBER")) {
                     const parts = text.split(":"); 
@@ -1352,18 +1423,17 @@
                     } else {
                         alert("Gagal: Format balasan dari server API tidak lengkap.");
                     }
-                } else if (text.includes("cloudflare") || text.includes("<html")) {
-                    alert("Gagal: Worker Cloudflare Anda belum disetel kodenya dengan benar.");
+                } else if (isHtmlOrCfError(text)) {
+                    alert("Gagal: Worker Cloudflare Anda sedang limit atau belum disetel dengan benar.");
                 } else { 
                     alert("Gagal: Stok Kosong / Saldo Habis / Layanan tidak valid.\nRespons server: " + text); 
                 }
             } catch (e) { 
-                alert("Error Koneksi: " + e.message + "\nPastikan Cloudflare Worker Anda tidak diblokir/error!"); 
+                alert("Error Koneksi: " + e.message + "\nPastikan koneksi internet stabil atau coba ganti IP."); 
             }
             
             if (newId && newPhone) {
-                let currentApi = window.currentApiMode;
-                let durasiPesanan = currentApi === 'SMSCODE' ? 1500 : 1200;
+                let durasiPesanan = targetApiMode === 'SMSCODE' ? 1500 : 1200;
 
                 activeOrders[newId] = {
                     id: newId,
@@ -1371,7 +1441,7 @@
                     service: finalCatalogId, 
                     country: c, 
                     provider: providerSelected,
-                    apiMode: currentApi,
+                    apiMode: targetApiMode,
                     displayName: document.getElementById('orderIdText') ? document.getElementById('orderIdText').innerText : "Layanan",
                     timestamp: Date.now(),
                     duration: durasiPesanan, 
@@ -1383,6 +1453,7 @@
                 
                 saveLocalOrders();
                 renderOrdersUI();
+                updateGlobalBalance();
             }
 
             if (btnPesan) {
@@ -1400,7 +1471,7 @@
                 activeOrders[id].isReloading = true; 
                 renderOrdersUI();
                 
-                try { await callHeroApi(`action=setStatus&id=${id}&status=3`); } catch(e){}
+                try { await callHeroApi(`action=setStatus&id=${id}&status=3`, order.apiMode); } catch(e){}
                 
                 setTimeout(() => {
                     if (activeOrders[id]) {
@@ -1434,7 +1505,7 @@
                 activeOrders[id].isCanceling = true; 
                 
                 try { 
-                    const text = await callHeroApi(`action=setStatus&id=${id}&status=${status}`); 
+                    const text = await callHeroApi(`action=setStatus&id=${id}&status=${status}`, order.apiMode); 
                     
                     if ((tipe === 'CANCEL' || tipe === 'AUTO_CANCEL' || tipe === 'REPLACE') && text.includes('EARLY_CANCEL_DENIED')) {
                         if (tipe !== 'AUTO_CANCEL') {
@@ -1482,7 +1553,7 @@
             renderOrdersUI();
 
             if (tipe === 'REPLACE') {
-                beliNomorAPI(order.service, order.country, order.provider);
+                beliNomorAPI(order.service, order.country, order.provider, order.apiMode);
             } else {
                 setTimeout(updateGlobalBalance, 1000);
             }
@@ -1599,9 +1670,11 @@
 
         window.salinTeksLink = (id, teks) => { 
             navigator.clipboard.writeText(teks); 
-            const icon = document.getElementById(`copyicon-${id}`);
-            icon.innerHTML = '<i class="fas fa-check"></i>';
-            setTimeout(() => icon.innerHTML = '<i class="far fa-copy"></i>', 1000);
+            const cardEl = document.getElementById(`card-${id}`);
+            if (cardEl) {
+                cardEl.classList.add('flash-success');
+                setTimeout(() => cardEl.classList.remove('flash-success'), 500);
+            }
         };
         
         window.handleLogout = () => { signOut(auth); localStorage.clear(); location.reload(); };
